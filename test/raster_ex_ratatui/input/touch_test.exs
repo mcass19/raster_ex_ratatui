@@ -43,6 +43,31 @@ defmodule RasterExRatatui.Input.TouchTest do
     assert {_t, [%Mouse{kind: "up", x: 3, y: 0}]} = Touch.translate_all(t, up)
   end
 
+  test "an absolute pointer: the left button is the contact, and hovering emits nothing" do
+    # A tablet as QEMU's usb-tablet reports it: abs_x/abs_y over 0..32767 for
+    # the whole picture, btn_left, no btn_touch. Axes arrive only when they change.
+    t = touch(axes: %{x: {0, 32_767}, y: {0, 32_767}})
+
+    assert {t, []} = Touch.translate_all(t, [{:ev_abs, :abs_x, 16_384}, {:ev_abs, :abs_y, 0}])
+
+    assert {t, [%Mouse{kind: "down", button: "left", x: 1, y: 0}]} =
+             Touch.translate_all(t, [{:ev_key, :btn_left, 1}])
+
+    assert {t, []} = Touch.translate_all(t, [{:ev_abs, :abs_x, 17_000}])
+
+    assert {t, [%Mouse{kind: "drag", x: 3, y: 1}]} =
+             Touch.translate_all(t, [{:ev_abs, :abs_x, 32_767}, {:ev_abs, :abs_y, 32_767}])
+
+    assert {t, [%Mouse{kind: "up", x: 3, y: 1}]} =
+             Touch.translate_all(t, [{:ev_key, :btn_left, 0}])
+
+    # The pointer stays where it is between clicks, so a second click needs no motion.
+    assert {t, []} = Touch.translate_all(t, [{:ev_abs, :abs_x, 0}])
+
+    assert {_t, [%Mouse{kind: "down", x: 0, y: 1}]} =
+             Touch.translate_all(t, [{:ev_key, :btn_left, 1}])
+  end
+
   test "explicit syn_reports still end frames, and nothing trails the last one" do
     t = touch()
 

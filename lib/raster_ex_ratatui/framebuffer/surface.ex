@@ -25,7 +25,7 @@ defmodule RasterExRatatui.Framebuffer.Surface do
   | `:rotate` | `0` | `90`, `180`, or `270` for a panel mounted on its side (see `RasterExRatatui.Raster`) |
   | `:console` | `"vtcon1"` | the framebuffer console to detach, or `false` to leave it |
   | `:keyboard` | `true` | read the first keyboard found, a `"/dev/input/eventN"` path, or `false` |
-  | `:touch` | `false` | the touch panel, the same way: taps and drags reach the app as `ExRatatui.Event.Mouse` events on the cell under the finger, rotation included |
+  | `:touch` | `false` | the touch panel (or an absolute pointer, such as a virtual machine's tablet), the same way: taps and drags reach the app as `ExRatatui.Event.Mouse` events on the cell under the finger, rotation included |
   | `:swap_xy`, `:invert_x`, `:invert_y` | `false` | for a touch controller that does not follow the panel's orientation (`RasterExRatatui.Input.Touch`) |
   | `:on_app_exit` | `:restart` | `:stop` to let the supervisor decide instead; with `:restart`, `:max_restarts` crashes (default 3) within `:max_seconds` (default 5) still stop the surface |
   | `:font`, `:format_opts`, `:app_opts`, `:min_interval`, `:push_mode`, `:shutdown_timeout`, `:name` | | as in `RasterExRatatui.Surface` |

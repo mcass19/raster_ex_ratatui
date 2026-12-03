@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Absolute pointers as touch. `touch: true` now falls back, when there is no touch panel, to the first device with `abs_x`/`abs_y` and `btn_left` (the tablet QEMU and browser-hosted devices give their guest), and `Input.Touch` takes its left button as the contact: a click is a `"down"` and an `"up"` on the cell under the pointer, moving with the button held a `"drag"`.
+
 ## [0.4.0] - 2026-10-23
 
 ### Added
