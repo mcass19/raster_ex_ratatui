@@ -40,7 +40,7 @@ defmodule RasterExRatatui.Input.Devices do
   `new/1` takes:
 
     * `:keyboard` — `true` (default) to read the first device that reports letter keys, a `"/dev/input/eventN"` path to read that one, or `false`
-    * `:touch` — `true` to read the first touch panel found (`touch_path/1`), a path, or `false` (default). Its taps and drags come back as `ExRatatui.Event.Mouse` events on the cell under the finger, which takes the two options below
+    * `:touch` — `true` to read the first touch panel found, or else the first absolute pointer such as a virtual machine's tablet (`touch_path/1`), a path, or `false` (default). Its taps and drags come back as `ExRatatui.Event.Mouse` events on the cell under the finger, which takes the two options below
     * `:size` — the physical panel in pixels, for the touch axes (required with `:touch`)
     * `:cell_at` — `({px, py} -> {col, row} | :outside)`, normally `RasterExRatatui.Raster.cell_at/2` of the raster the panel shows (required with `:touch`)
     * `:swap_xy`, `:invert_x`, `:invert_y` — for a touch controller that does not follow the panel's orientation, see `RasterExRatatui.Input.Touch`
@@ -246,7 +246,7 @@ defmodule RasterExRatatui.Input.Devices do
   end
 
   @doc """
-  The path of the first device in an `InputEvent.enumerate/0` list that is a touch panel: one reporting the multitouch `:abs_mt_position_x` axis, or else `:abs_x` together with `:btn_touch`. `nil` when there is none.
+  The path of the first device in an `InputEvent.enumerate/0` list that is a touch panel: one reporting the multitouch `:abs_mt_position_x` axis, or else `:abs_x` together with `:btn_touch`. Without one, the first absolute pointer: `:abs_x` and `:abs_y` together with `:btn_left`, the tablet of a virtual machine (QEMU's usb-tablet) or of a device hosted in a browser. `nil` when there is neither.
 
   ## Examples
 
@@ -262,12 +262,20 @@ defmodule RasterExRatatui.Input.Devices do
       ...> ])
       "/dev/input/event4"
 
+      iex> RasterExRatatui.Input.Devices.touch_path([
+      ...>   {"/dev/input/event1", %{report_info: [ev_key: [:btn_left], ev_rel: [:rel_x, :rel_y]]}},
+      ...>   {"/dev/input/event2", %{report_info: [ev_key: [:btn_left], ev_abs: [abs_x: %{}, abs_y: %{}]]}}
+      ...> ])
+      "/dev/input/event2"
+
       iex> RasterExRatatui.Input.Devices.touch_path([])
       nil
   """
   @spec touch_path([device()]) :: String.t() | nil
-  def touch_path(devices) do
-    Enum.find_value(devices, fn {path, info} -> if touch?(info.report_info), do: path end)
+  def touch_path(devices), do: find_path(devices, &touch?/1) || find_path(devices, &pointer?/1)
+
+  defp find_path(devices, wanted?) do
+    Enum.find_value(devices, fn {path, info} -> if wanted?.(info.report_info), do: path end)
   end
 
   @doc """
@@ -415,6 +423,14 @@ defmodule RasterExRatatui.Input.Devices do
 
     Keyword.has_key?(axes, :abs_mt_position_x) or
       (Keyword.has_key?(axes, :abs_x) and :btn_touch in keys)
+  end
+
+  # An absolute pointer: a tablet's axes with a mouse's button and no btn_touch.
+  defp pointer?(report_info) do
+    axes = Keyword.get(report_info, :ev_abs, [])
+    keys = Keyword.get(report_info, :ev_key, [])
+
+    Keyword.has_key?(axes, :abs_x) and Keyword.has_key?(axes, :abs_y) and :btn_left in keys
   end
 
   defp validate!(_key, _value, true), do: :ok

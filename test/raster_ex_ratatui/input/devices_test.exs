@@ -241,6 +241,51 @@ defmodule RasterExRatatui.Input.DevicesTest do
       assert Devices.touch(devices) == nil
     end
 
+    test "is an absolute pointer when there is no panel: the left button is the finger" do
+      mouse = {"/dev/input/event1", %{report_info: [ev_key: [:btn_left], ev_rel: [:rel_x]]}}
+
+      tablet =
+        {"/dev/input/event2",
+         %{
+           report_info: [
+             ev_key: [:btn_left, :btn_right, :btn_middle],
+             ev_rel: [:rel_wheel],
+             ev_abs: [abs_x: %{min: 0, max: 32_767}, abs_y: %{min: 0, max: 32_767}]
+           ]
+         }}
+
+      Input.devices([mouse, tablet])
+      devices = scanned(Keyword.put(touch_opts(), :keyboard, false))
+
+      assert_received {:reader, _tablet, path: "/dev/input/event2", grab: true}
+      assert Devices.touch(devices) == "/dev/input/event2"
+      assert devices.touch_state.axes == %{x: {0, 32_767}, y: {0, 32_767}}
+
+      assert {:events, [], devices} =
+               Devices.handle_info(
+                 {:input_event, "/dev/input/event2",
+                  [{:ev_abs, :abs_x, 16_384}, {:ev_abs, :abs_y, 32_767}]},
+                 devices
+               )
+
+      assert {:events, [%Mouse{kind: "down", button: "left", x: 1, y: 1}], devices} =
+               Devices.handle_info(
+                 {:input_event, "/dev/input/event2", [{:ev_key, :btn_left, 1}]},
+                 devices
+               )
+
+      assert {:events, [%Mouse{kind: "up", x: 1, y: 1}], _devices} =
+               Devices.handle_info(
+                 {:input_event, "/dev/input/event2", [{:ev_key, :btn_left, 0}]},
+                 devices
+               )
+
+      # A panel wins over a pointer, wherever it is in the listing.
+
+      assert Devices.touch_path([tablet, {"/dev/input/event5", elem(@panel, 1)}]) ==
+               "/dev/input/event5"
+    end
+
     test "at a fixed path takes the axes from the listing when it is there, else the pixels" do
       Input.devices([@panel])
       devices = scanned(Keyword.merge(touch_opts(), touch: "/dev/input/event2", keyboard: false))

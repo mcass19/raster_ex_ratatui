@@ -4,7 +4,7 @@ defmodule RasterExRatatui.Input.Touch do
 
   Pure and table-free: keep the struct between calls, since it holds the contact in progress. A panel reports its finger in its own axis units and its own orientation; the translator scales the axes to the panel's pixels, applies `swap_xy:` and `invert_x:`/`invert_y:` when the controller does not follow the panel, and asks `cell_at:` (normally `RasterExRatatui.Raster.cell_at/2` of the surface's raster, which knows the rotation) which cell that pixel is. A finger outside the grid, in the margins, produces nothing until it enters a cell.
 
-  Only the first contact counts: multitouch slots other than `0` are ignored, so a second finger never moves the cursor. Both multitouch type B (`abs_mt_slot`, `abs_mt_tracking_id`, `abs_mt_position_x/y`, what the Goodix controller of the Raspberry Pi Touch Display 2 sends) and single-touch panels (`abs_x/y` with `btn_touch`) are understood.
+  Only the first contact counts: multitouch slots other than `0` are ignored, so a second finger never moves the cursor. Both multitouch type B (`abs_mt_slot`, `abs_mt_tracking_id`, `abs_mt_position_x/y`, what the Goodix controller of the Raspberry Pi Touch Display 2 sends) and single-touch panels (`abs_x/y` with `btn_touch`) are understood, and so is an absolute pointer, the tablet a virtual machine gives its guest (`abs_x/y` with `btn_left`, as QEMU's usb-tablet): the left button is the contact, so a click is a tap and moving with the button held is a drag, while moving without it emits nothing.
 
   Mouse events are emitted at the end of each evdev frame. [`input_event`](https://hex.pm/packages/input_event) delivers one frame per message and drops the `syn_report` that ends it, so `translate_all/2` takes the end of its list as the end of a frame; an explicit `syn_report` ends one too, for sources that keep it.
 
@@ -120,6 +120,9 @@ defmodule RasterExRatatui.Input.Touch do
   def translate(%__MODULE__{} = t, {:ev_abs, :abs_y, y}), do: {put_y(t, y), []}
   def translate(%__MODULE__{} = t, {:ev_key, :btn_touch, 0}), do: {%{t | releasing?: true}, []}
   def translate(%__MODULE__{} = t, {:ev_key, :btn_touch, _down}), do: {%{t | touching?: true}, []}
+  # An absolute pointer has no btn_touch: its left button is the contact.
+  def translate(%__MODULE__{} = t, {:ev_key, :btn_left, 0}), do: {%{t | releasing?: true}, []}
+  def translate(%__MODULE__{} = t, {:ev_key, :btn_left, _down}), do: {%{t | touching?: true}, []}
   def translate(%__MODULE__{} = t, {:ev_syn, :syn_report, _}), do: report(t)
   def translate(%__MODULE__{} = t, _other), do: {t, []}
 
