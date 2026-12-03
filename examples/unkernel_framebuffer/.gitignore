@@ -16,5 +16,8 @@ erl_crash.dump
 # Firmware images
 *.fw
 
+# The static site site.exs builds
+/_site/
+
 # Temporary files, for example, from tests.
 /tmp/
