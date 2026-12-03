@@ -5,6 +5,7 @@ name: Site
 # (examples/unkernel_framebuffer/site.exs). Pages has to be enabled for the
 # repository with "GitHub Actions" as its source.
 
+# Pull requests that touch the example build the site without publishing it.
 on:
   workflow_dispatch:
   push:
@@ -12,13 +13,17 @@ on:
     paths:
       - "examples/unkernel_framebuffer/**"
       - ".github/workflows/site.yml"
+  pull_request:
+    paths:
+      - "examples/unkernel_framebuffer/**"
+      - ".github/workflows/site.yml"
 
 permissions:
   contents: read
 
-# One deployment at a time, the newest push winning.
+# One run per branch at a time, the newest push winning.
 concurrency:
-  group: site
+  group: site-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -95,6 +100,7 @@ jobs:
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     timeout-minutes: 10
     runs-on: ubuntu-24.04
 
