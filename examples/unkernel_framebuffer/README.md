@@ -18,6 +18,7 @@ An ExRatatui app on a Nerves device that is a browser tab: the Nerves mark drawi
 | `lib/unkernel_framebuffer/probe.ex` | `print/0` and `bars/0`, for IEx on the device |
 | `lib/unkernel_framebuffer/application.ex` | Tries the surface once after boot, from a task, so a missing framebuffer is a log line and not a reboot |
 | `rel/vm.args.eex` | The Nerves default with `-mode interactive`, which boots faster under emulation |
+| `site.exs` | Packs the firmware and the system's boot page into a static site, for GitHub Pages |
 
 ## Needs
 
@@ -85,6 +86,19 @@ UnkernelFramebuffer.run()
 ```
 
 This is ex_ratatui's local transport on `hvc0`, drawn by the page's terminal, with the terminal's keys.
+
+## As a static site
+
+The device needs no server: the firmware packs into two static files that the boot page reads, so a page on GitHub Pages boots it in the visitor's tab. The `Site` workflow of this repository publishes this example at <https://mcass19.github.io/raster_ex_ratatui/>.
+
+```sh
+MIX_TARGET=unkernel mix firmware
+elixir site.exs                  # writes _site/
+```
+
+`_site/` holds the packed firmware (about 25 MiB, the blocks a boot reads first), the system's boot page as `run.html` with its modules, the unkernel web SDK, and an `index.html` that goes straight to `run.html?extents=firmware/unkernel_framebuffer&screen=large`. Any static server that answers Range requests serves it; a browser wants `localhost` or https.
+
+`--host-tools DIR` takes the boot page and the packing tools from the `priv/host` of a nerves_system_unkernel checkout instead of the dependency's. The workflow uses it to publish with a page that sends the pointer's position, which v0.2.0's does not (see the status above); the kernel and the SDK are the same.
 
 ## On the host
 
