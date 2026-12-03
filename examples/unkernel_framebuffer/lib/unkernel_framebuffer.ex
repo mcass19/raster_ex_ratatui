@@ -15,6 +15,19 @@ defmodule UnkernelFramebuffer do
   require Logger
 
   @doc """
+  Whose work this is, for the boot log and the README: the example draws the Nerves logo, which is the Nerves project's.
+
+  ## Examples
+
+      iex> UnkernelFramebuffer.notice()
+      "A community demo. Nerves and the Nerves logo are trademarks of the Nerves Project Authors."
+  """
+  @spec notice() :: String.t()
+  def notice do
+    "A community demo. Nerves and the Nerves logo are trademarks of the Nerves Project Authors."
+  end
+
+  @doc """
   Starts `UnkernelFramebuffer.Surface` under the application's `UnkernelFramebuffer.Panels` supervisor, with the options of `config/target.exs` and `opts` over them.
 
   The surface is a `:temporary` child: when the framebuffer is missing or the surface dies, the reason is returned or logged and the device stays up, so the cause can be looked at from IEx and the surface started again. `GenServer.stop(UnkernelFramebuffer.Surface)` takes it down.

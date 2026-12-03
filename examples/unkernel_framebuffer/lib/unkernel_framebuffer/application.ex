@@ -3,9 +3,15 @@ defmodule UnkernelFramebuffer.Application do
 
   use Application
 
+  require Logger
+
   @impl true
   def start(_type, _args) do
     surface = Application.fetch_env(:unkernel_framebuffer, UnkernelFramebuffer.Surface)
+    # On the device, where the logo is about to be drawn for whoever opened the page.
+    if match?({:ok, _opts}, surface),
+      do: Logger.info("UnkernelFramebuffer: " <> UnkernelFramebuffer.notice())
+
     opts = [strategy: :one_for_one, name: UnkernelFramebuffer.Supervisor]
     Supervisor.start_link(children(surface), opts)
   end

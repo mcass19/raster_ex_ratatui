@@ -3,6 +3,8 @@ defmodule UnkernelFramebuffer.ApplicationTest do
 
   alias UnkernelFramebuffer.Application, as: App
 
+  doctest UnkernelFramebuffer
+
   test "with a configured surface, a task tries it after the supervisor is up" do
     assert [{DynamicSupervisor, panels}, {Task, start}] = App.children({:ok, scale: 2})
     assert panels[:name] == UnkernelFramebuffer.Panels

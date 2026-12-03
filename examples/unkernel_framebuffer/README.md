@@ -113,4 +113,4 @@ The tests run the surface against a fake sysfs and `/dev/fb0` under a temporary 
 
 Everything in the device runs under CPU emulation: the system's own notes put a Phoenix LiveView at about 27 seconds from page load to connected. The Nerves tab repaints only the cells its pens are on, twenty times a second at most, and nothing while the mark rests. The Showcase of `rpi_framebuffer` (a spinning `Viewport3D`, photos) would be the next thing to try, and the slow one.
 
-The mark is the [Nerves Project](https://nerves-project.org)'s logo, traced from the artwork in its repository.
+The mark is the [Nerves Project](https://nerves-project.org)'s logo, traced from the artwork in its repository and used to say what the device runs. This is a community demo; Nerves and the Nerves logo are trademarks of the Nerves Project Authors. The boot log says the same.
